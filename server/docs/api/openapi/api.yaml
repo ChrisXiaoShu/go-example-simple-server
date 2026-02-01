@@ -1,0 +1,279 @@
+openapi: 3.0.3
+info:
+  title: OneMigrator
+  description: One-Migrator API
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Local server
+
+paths:
+  /_internal/v1/data-sync/requests:
+    post:
+      tags: [sync]
+      operationId: createSyncRequest
+      summary: create sync request
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSyncRequestRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateSyncRequestResponse"
+    get:
+      tags: [sync]
+      operationId: listSyncRequest
+      summary: list sync request
+      parameters:
+        - name: app_id
+          in: query
+          required: true
+          schema:
+            type: string
+          x-oapi-codegen-extra-tags:
+            validate: "required,notblank"
+        - name: ids
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+          # TODO: re-enable this tag after this bugfix (https://github.com/oapi-codegen/runtime/pull/47) released
+          # x-go-type-skip-optional-pointer: true
+        - $ref: "#/components/parameters/PaginationQuery"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSyncRequestResponse"
+  /_internal/v1/data-sync/requests/{id}:
+    get:
+      tags: [sync]
+      operationId: getSyncRequest
+      summary: get sync request
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SyncRequest"
+
+components:
+  parameters:
+    PaginationQuery:
+      name: ""
+      in: query
+      x-go-name: PaginationQuery
+      schema:
+        type: object
+        properties:
+          page:
+            type: integer
+            minimum: 0
+            x-go-name: Page
+            x-oapi-codegen-extra-tags:
+              form: "page"
+          size:
+            type: integer
+            minimum: 1
+            maximum: 50
+            x-go-name: Size
+            x-oapi-codegen-extra-tags:
+              form: "size"
+        required:
+          - page
+          - size
+
+  schemas:
+    # objects
+    CreateSyncRequestS3Task:
+      type: object
+      required:
+        - source
+        - destination
+        - files
+      properties:
+        source:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: "required"
+        destination:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: "required"
+        files:
+          type: array
+          items:
+            type: string
+    CreateSyncRequestDataTask:
+      type: object
+      required:
+        - version
+        - event_topic
+        - filepath
+      properties:
+        version:
+          type: integer
+          x-oapi-codegen-extra-tags:
+            validate: "required"
+        event_topic:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: "required"
+        filepath:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: "required"
+    SyncTask:
+      type: object
+      required:
+        - id
+        - created_at
+        - updated_at
+        - status
+        - type
+        - sequence
+      properties:
+        id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        status:
+          $ref: "#/components/schemas/SyncTaskStatus"
+        type:
+          $ref: "#/components/schemas/SyncTaskType"
+        sequence:
+          type: integer
+        s3_detail:
+          nullable: true
+          $ref: "#/components/schemas/SyncTaskS3Detail"
+        data_detail:
+          nullable: true
+          $ref: "#/components/schemas/SyncTaskDataDetail"
+    SyncRequest:
+      type: object
+      required:
+        - id
+        - created_at
+        - updated_at
+        - tasks
+      properties:
+        id:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncTask"
+    SyncTaskS3Detail:
+      type: object
+      required:
+        - source_bucket
+        - destination_bucket
+        - files
+      properties:
+        source_bucket:
+          type: string
+        destination_bucket:
+          type: string
+        files:
+          type: array
+          items:
+            type: string
+    SyncTaskDataDetail:
+      type: object
+      required:
+        - version
+        - event_topic
+        - filepath
+      properties:
+        version:
+          type: integer
+        event_topic:
+          type: string
+        filepath:
+          type: string
+    # request/response
+    CreateSyncRequestRequest:
+      type: object
+      required:
+        - app_id
+        - name
+        - hash_hex
+        - tasks
+      properties:
+        app_id:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: "required"
+        hash_hex:
+          type: string
+          x-oapi-codegen-extra-tags:
+            validate: "required"
+        tasks:
+          x-oapi-codegen-extra-tags:
+            validate: "required,min=1"
+          type: array
+          minItems: 1
+          items:
+            x-go-type-name: DataSyncTaskItem
+            anyOf:
+              - $ref: "#/components/schemas/CreateSyncRequestS3Task"
+              - $ref: "#/components/schemas/CreateSyncRequestDataTask"
+    CreateSyncRequestResponse:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+    ListSyncRequestResponse:
+      type: object
+      required:
+        - total
+        - items
+      properties:
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SyncRequest"
+
+    # enums
+    SyncTaskStatus:
+      type: string
+      enum:
+        - "queued"
+        - "processing"
+        - "pending"
+        - "completed"
+        - "failed"
+        - "canceled"
+    SyncTaskType:
+      type: string
+      enum:
+        - "s3"

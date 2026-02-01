@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "migrator.labels" . | nindent 4 }}
+data:
+  .env: |
+    ENV={{ .Values.config.env }}
+    SERVICE_PORT={{ .Values.config.service.port }}
+    SERVICE_TIMEZONE={{ .Values.config.service.timezone }}
+    DATABASE_DRIVER={{ .Values.config.database.driver }}
+    DATABASE_HOST={{ .Values.config.database.host }}
+    DATABASE_PORT={{ .Values.config.database.port }}
+    DATABASE_USER={{ .Values.config.database.user }}
+    DATABASE_PASSWORD={{ .Values.config.database.password }}
+    DATABASE_DB={{ .Values.config.database.db }}
+    BROKER_SQS_HOST={{ .Values.config.broker.sqs.host }}
+    BROKER_SQS_QUEUE_NAME={{ .Values.config.broker.sqs.queue_name }}
+    BROKER_SQS_REGION={{ .Values.config.broker.sqs.region }}
+    BROKER_SQS_KEY={{ .Values.config.broker.sqs.key }}
+    BROKER_SQS_SECRET={{ .Values.config.broker.sqs.secret }}
+    K8S_MASTER_ADDRESS={{ .Values.config.k8s.master_address }}
+    K8S_KUBECONFIG_FILEPATH={{ .Values.config.k8s.kubeconfig_filepath }}
+    K8S_AUTHORIZER_EKS_CLUSTER_NAME={{ .Values.config.k8s.authorizer.eks.cluster_name }}
+    K8S_AUTHORIZER_EKS_KEY={{ .Values.config.k8s.authorizer.eks.key }}
+    K8S_AUTHORIZER_EKS_SECRET={{ .Values.config.k8s.authorizer.eks.secret }}
+    K8S_AUTHORIZER_EKS_TOKEN_EXPIRATION_IN_SECOND={{ .Values.config.k8s.authorizer.eks.token_expiration_in_second }}
+    K8S_PORT_FORWARDS_BACKEND_TO_MIGRATOR_NS={{ .Values.config.k8s.port_forwards_backend_to_migrator.ns }}
+    K8S_PORT_FORWARDS_BACKEND_TO_MIGRATOR_LABEL_SELECTOR={{ .Values.config.k8s.port_forwards_backend_to_migrator.label_selector }}
+    K8S_PORT_FORWARDS_BACKEND_TO_MIGRATOR_PORT_LOCAL={{ .Values.config.k8s.port_forwards_backend_to_migrator.port_local }}
+    K8S_PORT_FORWARDS_BACKEND_TO_MIGRATOR_PORT_REMOTE={{ .Values.config.k8s.port_forwards_backend_to_migrator.port_remote }}

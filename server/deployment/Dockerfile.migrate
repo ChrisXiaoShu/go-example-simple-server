@@ -1,0 +1,6 @@
+FROM migrate/migrate:v4.17.0
+
+WORKDIR /app
+
+COPY internal/infrastructure/persistence/postgres/migrations ./migrations
+

@@ -1,0 +1,7 @@
+DELETE FROM sync_tasks WHERE id IN ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000002') ;
+
+DROP TRIGGER IF EXISTS update_updated_at ON sync_tasks;
+
+DROP INDEX IF EXISTS idx_sync_tasks_request_id;
+
+DROP TABLE IF EXISTS sync_tasks;

@@ -1,0 +1,33 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: migrator-qa
+  namespace: kube-system
+  annotations:
+    argocd-image-updater.argoproj.io/image-list: "server=047401700492.dkr.ecr.ap-southeast-1.amazonaws.com/tp-five/one-migrator/server, migrate=047401700492.dkr.ecr.ap-southeast-1.amazonaws.com/tp-five/one-migrator/migrate-postgres"
+    argocd-image-updater.argoproj.io/server.update-strategy: newest-build
+    argocd-image-updater.argoproj.io/server.force-update: "true"
+    argocd-image-updater.argoproj.io/server.allow-tags: regexp:^v\d+\.\d+\.\d+-rc\d+?$
+    argocd-image-updater.argoproj.io/server.helm.image-tag: "image.server.tag"
+    argocd-image-updater.argoproj.io/migrate.update-strategy: newest-build
+    argocd-image-updater.argoproj.io/migrate.force-update: "true"
+    argocd-image-updater.argoproj.io/migrate.allow-tags: regexp:^v\d+\.\d+\.\d+-rc\d+?$
+    argocd-image-updater.argoproj.io/migrate.helm.image-tag: "image.migrate.tag"
+spec:
+  destination:
+    name: ''
+    namespace: one-app-qa
+    server: 'https://kubernetes.default.svc'
+  source:
+    path: one-migrator/server/deployment/helm
+    repoURL: 'https://github.com/XRSPACE-Inc/tp-five'
+    targetRevision: pre-release
+    helm:
+      valueFiles:
+        - secrets://app-values-qa.yaml
+        - infra-values-qa.yaml
+  project: one-app
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

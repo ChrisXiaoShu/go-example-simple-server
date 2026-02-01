@@ -1,0 +1,39 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate-postgres
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "migrator.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  template:
+    metadata:
+      name: {{ .Release.Name }}-migrate-postgres
+      annotations:
+        sidecar.istio.io/inject: "false"
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: migrate-postgres
+          image: "{{ .Values.image.migrate.repository }}/tp-five/one-migrator/migrate-postgres:{{ .Values.image.migrate.tag | default .Chart.AppVersion }}"
+          args: [
+            "-path",
+            "/app/migrations",
+            "-database",
+            "{{ .Values.config.database.driver }}://{{ .Values.config.database.user }}:{{ .Values.config.database.password }}@{{ .Values.config.database.host }}:{{ .Values.config.database.port }}/{{ .Values.config.database.db }}",
+            "up"
+          ]
+          {{- if .Values.resources }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      restartPolicy: Never
+  backoffLimit: 0
